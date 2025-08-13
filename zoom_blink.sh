@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Path to the AppleScript
-SCRIPT_PATH="/Users/lukasz.korecki/pj/lukaszkorecki/zoomblink/get_zoom_status.applescript"
+SCRIPT_PATH="$(dirname "$0")/get_zoom_status.scpt"
 
 # Color Definitions
 DIM_GREY="20,20,20"
