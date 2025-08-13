@@ -3,6 +3,7 @@
 # Set the installation directory
 INSTALL_DIR="$HOME/.local/bin"
 PLIST_DIR="$HOME/Library/LaunchAgents"
+PLIST_TEMPLATE="com.user.zoomblink.plist.template"
 PLIST_FILE="com.user.zoomblink.plist"
 
 # Create the installation directory if it doesn't exist
@@ -12,13 +13,10 @@ mkdir -p "$INSTALL_DIR"
 cp zoom_blink.sh "$INSTALL_DIR/"
 cp get_zoom_status.scpt "$INSTALL_DIR/"
 
-# Replace the placeholder in the plist file with the actual installation path
-sed -i '' "s|##INSTALL_PATH##|$INSTALL_DIR|g" "$PLIST_FILE"
-
-# Copy the plist file to the LaunchAgents directory
-cp "$PLIST_FILE" "$PLIST_DIR/"
+# Create the plist file from the template
+cat "$PLIST_TEMPLATE" | sed "s|##INSTALL_PATH##|$INSTALL_DIR|g" > "$PLIST_DIR/$PLIST_FILE"
 
 # Load the launchd service
 launchctl load "$PLIST_DIR/$PLIST_FILE"
 
-logger "zoom-blink service installed successfully."
+logger -t zoom-blink "zoom-blink service installed successfully."

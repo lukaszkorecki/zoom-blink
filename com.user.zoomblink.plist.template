@@ -7,7 +7,7 @@
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>##INSTALL_PATH##/zoom_blink.sh</string>
+        <string>/Users/lukasz.korecki/.local/bin/zoom_blink.sh</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
