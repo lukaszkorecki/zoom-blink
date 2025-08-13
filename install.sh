@@ -21,4 +21,4 @@ cp "$PLIST_FILE" "$PLIST_DIR/"
 # Load the launchd service
 launchctl load "$PLIST_DIR/$PLIST_FILE"
 
-echo "zoom-blink service installed successfully."
+logger "zoom-blink service installed successfully."

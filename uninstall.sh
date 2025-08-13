@@ -13,4 +13,4 @@ rm "$PLIST_DIR/$PLIST_FILE"
 rm "$INSTALL_DIR/zoom_blink.sh"
 rm "$INSTALL_DIR/get_zoom_status.scpt"
 
-echo "zoom-blink service uninstalled successfully."
+logger -t zoom-blink "zoom-blink service uninstalled successfully."

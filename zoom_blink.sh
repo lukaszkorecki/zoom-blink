@@ -51,14 +51,19 @@ while true; do
 
     if [ "$RUNNING" = "false" ]; then
         set_blink_color "$STATE_NOT_RUNNING"
+        logger -t zoom-blink "Zoom is not running."
     elif [ "$IN_MEETING" = "false" ]; then
         set_blink_color "$STATE_NO_MEETING"
+        logger -t zoom-blink "Zoom is running, but not in a meeting."
     elif [ "$VIDEO_ON" = "true" ] && [ "$MIC_MUTED" = "false" ]; then
         set_blink_color "$STATE_MEETING_UNMUTED_VIDEO_ON"
+        logger -t zoom-blink "In meeting, video on, unmuted."
     elif [ "$VIDEO_ON" = "true" ]; then
         set_blink_color "$STATE_MEETING_VIDEO_ON"
+        logger -t zoom-blink "In meeting, video on."
     else
         set_blink_color "$STATE_MEETING_VIDEO_OFF"
+        logger -t zoom-blink "In meeting, video off."
     fi
 
     sleep 2
