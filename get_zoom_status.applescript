@@ -14,9 +14,8 @@ on get_zoom_status()
     if isRunning then
         tell application "System Events"
             tell application process zoomAppName
-                -- Check for "in meeting" status by looking for the "Leave" button
-                -- This is a reliable indicator of being in a meeting.
-                if exists (button "Leave" of window 1) then
+                -- Check for "in meeting" status by looking for the "Meeting" menu.
+                if exists (menu bar item "Meeting" of menu bar 1) then
                     set inMeeting to true
                 end if
 
