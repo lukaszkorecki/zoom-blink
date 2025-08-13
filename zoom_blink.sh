@@ -23,7 +23,7 @@ set_blink_color() {
     if [ "$1" = "off" ]; then
         blink1-tool --off
     else
-        blink1-tool --rgb $1
+        blink1-tool --rgb "$1"
     fi
 }
 
@@ -36,32 +36,29 @@ trap turn_off_light EXIT
 
 while true; do
     # Execute the AppleScript and get the JSON output
-    JSON_OUTPUT=$(osascript "$SCRIPT_PATH")
-
-    # Check if osascript was successful
-    if [ $? -ne 0 ]; then
+    if ! JSON_OUTPUT=$(osascript "$SCRIPT_PATH"); then
         # Set blink1 to red for error
-        set_blink_color $STATE_ERROR
+        set_blink_color "$STATE_ERROR"
         sleep 5
         continue
     fi
 
     # Parse the JSON output
-    RUNNING=$(echo $JSON_OUTPUT | jq -r .running)
-    IN_MEETING=$(echo $JSON_OUTPUT | jq -r .in_meeting)
-    MIC_MUTED=$(echo $JSON_OUTPUT | jq -r .mic_muted)
-    VIDEO_ON=$(echo $JSON_OUTPUT | jq -r .video_on)
+    RUNNING=$(echo "$JSON_OUTPUT" | jq -r .running)
+    IN_MEETING=$(echo "$JSON_OUTPUT" | jq -r .in_meeting)
+    MIC_MUTED=$(echo "$JSON_OUTPUT" | jq -r .mic_muted)
+    VIDEO_ON=$(echo "$JSON_OUTPUT" | jq -r .video_on)
 
     if [ "$RUNNING" = "false" ]; then
-        set_blink_color $STATE_NOT_RUNNING
+        set_blink_color "$STATE_NOT_RUNNING"
     elif [ "$IN_MEETING" = "false" ]; then
-        set_blink_color $STATE_NO_MEETING
+        set_blink_color "$STATE_NO_MEETING"
     elif [ "$VIDEO_ON" = "true" ] && [ "$MIC_MUTED" = "false" ]; then
-        set_blink_color $STATE_MEETING_UNMUTED_VIDEO_ON
+        set_blink_color "$STATE_MEETING_UNMUTED_VIDEO_ON"
     elif [ "$VIDEO_ON" = "true" ]; then
-        set_blink_color $STATE_MEETING_VIDEO_ON
+        set_blink_color "$STATE_MEETING_VIDEO_ON"
     else
-        set_blink_color $STATE_MEETING_VIDEO_OFF
+        set_blink_color "$STATE_MEETING_VIDEO_OFF"
     fi
 
     sleep 2
