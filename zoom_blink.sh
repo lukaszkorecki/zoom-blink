@@ -8,6 +8,13 @@ set_blink_color() {
     blink1-tool --rgb $1
 }
 
+# Function to turn off the light on exit
+turn_off_light() {
+    blink1-tool --off
+}
+
+trap turn_off_light EXIT
+
 while true; do
     # Execute the AppleScript and get the JSON output
     JSON_OUTPUT=$(osascript "$SCRIPT_PATH")
@@ -28,10 +35,10 @@ while true; do
 
     if [ "$RUNNING" = "false" ]; then
         # Not running, turn off the light
-        blink1-tool --off
+        turn_off_light
     elif [ "$IN_MEETING" = "false" ]; then
-        # Running but not in a meeting, dim yellow
-        set_blink_color "255,255,128"
+        # Running but not in a meeting, dim light
+        set_blink_color "20,20,20"
     elif [ "$VIDEO_ON" = "true" ] && [ "$MIC_MUTED" = "false" ]; then
         # In meeting, video on, unmuted - bright green
         set_blink_color "128,255,128"
@@ -43,5 +50,5 @@ while true; do
         set_blink_color "255,255,0"
     fi
 
-    sleep 5
+    sleep 2
 done
