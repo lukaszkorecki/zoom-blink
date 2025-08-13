@@ -10,8 +10,23 @@ SCRIPT_PATH="$INSTALL_DIR/$SCRIPT_NAME"
 STATUS_SCRIPT_NAME="get_zoom_status.scpt"
 STATUS_SCRIPT_PATH="$INSTALL_DIR/$STATUS_SCRIPT_NAME"
 
+# Function to check for required commands
+check_dependencies() {
+    logger -s -t zoom-blink "Checking for dependencies..."
+    if ! command -v jq &> /dev/null; then
+        logger -s -t zoom-blink "Error: jq is not installed. Please install it and try again."
+        exit 1
+    fi
+    if ! command -v blink1-tool &> /dev/null; then
+        logger -s -t zoom-blink "Error: blink1-tool is not installed. Please install it and try again."
+        exit 1
+    fi
+    logger -s -t zoom-blink "All dependencies are satisfied."
+}
+
 # Function to install the service
 install() {
+    check_dependencies
     logger -s -t zoom-blink "Installing zoom-blink service..."
     # Create the installation directory if it doesn't exist
     mkdir -p "$INSTALL_DIR"
@@ -21,7 +36,7 @@ install() {
     cp "$STATUS_SCRIPT_NAME" "$STATUS_SCRIPT_PATH"
 
     # Create the plist file from the template
-    cat "$PLIST_TEMPLATE" | sed "s|##INSTALL_PATH##|$INSTALL_DIR|g" > "$PLIST_DIR/$PLIST_FILE"
+    cat "$PLIST_TEMPLATE" | sed "s|##INSTALL_PATH##|$INSTALL_DIR|g" | sed "s|##HOME##|$HOME|g" > "$PLIST_DIR/$PLIST_FILE"
 
     # Load the launchd service
     launchctl load "$PLIST_DIR/$PLIST_FILE"
@@ -45,15 +60,8 @@ uninstall() {
 
 # Function to update the scripts
 update() {
-    logger -s -t zoom-blink "Updating zoom-blink scripts..."
-    # Copy the scripts to the installation directory
-    cp "$SCRIPT_NAME" "$SCRIPT_PATH"
-    cp "$STATUS_SCRIPT_NAME" "$STATUS_SCRIPT_PATH"
-    logger -s -t zoom-blink "zoom-blink scripts updated successfully."
-    logger -s -t zoom-blink "Restarting the service..."
-    launchctl unload "$PLIST_DIR/$PLIST_FILE" >/dev/null 2>&1
-    launchctl load "$PLIST_DIR/$PLIST_FILE"
-    logger -s -t zoom-blink "Service restarted."
+    logger -s -t zoom-blink "Updating scripts and restarting service..."
+    restart
 }
 
 # Function to restart the service

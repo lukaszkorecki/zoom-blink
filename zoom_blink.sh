@@ -21,15 +21,15 @@ STATE_ERROR=$RED
 # Function to set blink1 color
 set_blink_color() {
     if [ "$1" = "off" ]; then
-        blink1-tool --off
+        /opt/homebrew/bin/blink1-tool --off
     else
-        blink1-tool --rgb "$1"
+        /opt/homebrew/bin/blink1-tool --rgb "$1"
     fi
 }
 
 # Function to turn off the light on exit
 turn_off_light() {
-    blink1-tool --off
+    /opt/homebrew/bin/blink1-tool --off
 }
 
 trap turn_off_light EXIT
@@ -44,10 +44,10 @@ while true; do
     fi
 
     # Parse the JSON output
-    RUNNING=$(echo "$JSON_OUTPUT" | jq -r .running)
-    IN_MEETING=$(echo "$JSON_OUTPUT" | jq -r .in_meeting)
-    MIC_MUTED=$(echo "$JSON_OUTPUT" | jq -r .mic_muted)
-    VIDEO_ON=$(echo "$JSON_OUTPUT" | jq -r .video_on)
+    RUNNING=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .running)
+    IN_MEETING=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .in_meeting)
+    MIC_MUTED=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .mic_muted)
+    VIDEO_ON=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .video_on)
 
     if [ "$RUNNING" = "false" ]; then
         set_blink_color "$STATE_NOT_RUNNING"

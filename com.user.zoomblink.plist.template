@@ -7,7 +7,7 @@
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/lukasz.korecki/.local/bin/zoom_blink.sh</string>
+        <string>##INSTALL_PATH##/zoom_blink.sh</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
@@ -16,5 +16,9 @@
         <key>SuccessfulExit</key>
         <false/>
     </dict>
+    <key>StandardOutPath</key>
+    <string>##HOME##/Library/Logs/zoom-blink.log</string>
+    <key>StandardErrorPath</key>
+    <string>##HOME##/Library/Logs/zoom-blink.error.log</string>
 </dict>
 </plist>
