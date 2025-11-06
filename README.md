@@ -4,15 +4,15 @@ This project provides a script to control a [blink1](https://blink1.thingm.com/)
 
 ## Setup
 
-The `setup.sh` script is used to manage the installation.
+The `manage.sh` script is used to manage the installation.
 
 ### Commands
 
-- `./setup.sh install`: Installs the service.
-- `./setup.sh uninstall`: Uninstalls the service.
-- `./setup.sh update`: Updates the scripts and restarts the service.
-- `./setup.sh restart`: Restarts the service.
-- `./setup.sh check`: Checks the status of the service.
+- `./manage.sh install`: Installs the service.
+- `./manage.sh uninstall`: Uninstalls the service.
+- `./manage.sh update`: Updates the scripts and restarts the service.
+- `./manage.sh restart`: Restarts the service.
+- `./manage.sh check`: Checks the status of the service.
 
 
 To see the logs run `tail -f ~/Library/Logs/zoom-blink*.log`.
