@@ -20,51 +20,51 @@ STATE_ERROR=$RED
 
 # Function to set blink1 color
 set_blink_color() {
-    if [ "$1" = "off" ]; then
-        /opt/homebrew/bin/blink1-tool --off
-    else
-        /opt/homebrew/bin/blink1-tool --rgb "$1"
-    fi
+  if [ "$1" = "off" ]; then
+    /opt/homebrew/bin/blink1-tool --off
+  else
+    /opt/homebrew/bin/blink1-tool --rgb "$1"
+  fi
 }
 
 # Function to turn off the light on exit
 turn_off_light() {
-    /opt/homebrew/bin/blink1-tool --off
+  /opt/homebrew/bin/blink1-tool --off
 }
 
 trap turn_off_light EXIT
 
 while true; do
-    # Execute the AppleScript and get the JSON output
-    if ! JSON_OUTPUT=$(osascript "$SCRIPT_PATH"); then
-        # Set blink1 to red for error
-        set_blink_color "$STATE_ERROR"
-        sleep 5
-        continue
-    fi
+  # Execute the AppleScript and get the JSON output
+  if ! JSON_OUTPUT=$(osascript "$SCRIPT_PATH"); then
+    # Set blink1 to red for error
+    set_blink_color "$STATE_ERROR"
+    sleep 5
+    continue
+  fi
 
-    # Parse the JSON output
-    RUNNING=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .running)
-    IN_MEETING=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .in_meeting)
-    MIC_MUTED=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .mic_muted)
-    VIDEO_ON=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .video_on)
+  # Parse the JSON output
+  RUNNING=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .running)
+  IN_MEETING=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .in_meeting)
+  MIC_MUTED=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .mic_muted)
+  VIDEO_ON=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .video_on)
 
-    if [ "$RUNNING" = "false" ]; then
-        set_blink_color "$STATE_NOT_RUNNING"
-        logger -s -t zoom-blink "Zoom is not running."
-    elif [ "$IN_MEETING" = "false" ]; then
-        set_blink_color "$STATE_NO_MEETING"
-        logger -s -t zoom-blink "Zoom is running, but not in a meeting."
-    elif [ "$VIDEO_ON" = "true" ] && [ "$MIC_MUTED" = "false" ]; then
-        set_blink_color "$STATE_MEETING_UNMUTED_VIDEO_ON"
-        logger -s -t zoom-blink "In meeting, video on, unmuted."
-    elif [ "$VIDEO_ON" = "true" ]; then
-        set_blink_color "$STATE_MEETING_VIDEO_ON"
-        logger -s -t zoom-blink "In meeting, video on."
-    else
-      set_blink_color "$STATE_MEETING_VIDEO_OFF"
-      logger -s -t zoom-blink "In meeting, video off."
-    fi
+  if [ "$RUNNING" = "false" ]; then
+    set_blink_color "$STATE_NOT_RUNNING"
+    logger -s -t zoom-blink "Zoom is not running."
+  elif [ "$IN_MEETING" = "false" ]; then
+    set_blink_color "$STATE_NO_MEETING"
+    logger -s -t zoom-blink "Zoom is running, but not in a meeting."
+  elif [ "$VIDEO_ON" = "true" ] && [ "$MIC_MUTED" = "false" ]; then
+    set_blink_color "$STATE_MEETING_UNMUTED_VIDEO_ON"
+    logger -s -t zoom-blink "In meeting, video on, unmuted."
+  elif [ "$VIDEO_ON" = "true" ]; then
+    set_blink_color "$STATE_MEETING_VIDEO_ON"
+    logger -s -t zoom-blink "In meeting, video on."
+  else
+    set_blink_color "$STATE_MEETING_VIDEO_OFF"
+    logger -s -t zoom-blink "In meeting, video off."
+  fi
 
-    sleep 2
+  sleep 2
 done
