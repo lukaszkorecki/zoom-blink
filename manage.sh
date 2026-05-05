@@ -87,6 +87,13 @@ check() {
   fi
 }
 
+# Function to view logs
+view-logs() {
+  logger -s -t zoom-blink "Tailing zoom-blink service logs (press Ctrl+C to exit)..."
+  echo "=== Following zoom-blink logs in real-time ==="
+  log stream --predicate 'process == "logger" AND eventMessage CONTAINS "zoom-blink"' --level debug
+}
+
 # Main script logic
 case "$1" in
   install)
@@ -104,8 +111,11 @@ case "$1" in
   check)
     check
     ;;
+  view-logs)
+    view-logs
+    ;;
   *)
-    echo "Usage: $0 {install|uninstall|update|restart|check}"
+    echo "Usage: $0 {install|uninstall|update|restart|check|view-logs}"
     exit 1
     ;;
 esac

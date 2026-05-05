@@ -36,18 +36,26 @@ trap turn_off_light EXIT
 
 while true; do
   # Execute the AppleScript and get the JSON output
-  if ! JSON_OUTPUT=$(osascript "$SCRIPT_PATH"); then
+  if ! JSON_OUTPUT=$(osascript "$SCRIPT_PATH" 2>&1); then
     # Set blink1 to red for error
+    logger -s -t zoom-blink "ERROR: AppleScript failed with output: $JSON_OUTPUT"
     set_blink_color "$STATE_ERROR"
     sleep 5
     continue
   fi
 
   # Parse the JSON output
-  RUNNING=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .running)
+  if ! RUNNING=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .running 2>&1); then
+    logger -s -t zoom-blink "ERROR: Failed to parse JSON. Raw output: $JSON_OUTPUT"
+    set_blink_color "$STATE_ERROR"
+    sleep 5
+    continue
+  fi
   IN_MEETING=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .in_meeting)
   MIC_MUTED=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .mic_muted)
   VIDEO_ON=$(echo "$JSON_OUTPUT" | /opt/homebrew/bin/jq -r .video_on)
+
+  logger -s -t zoom-blink "Status: running=$RUNNING, in_meeting=$IN_MEETING, video=$VIDEO_ON, mic_muted=$MIC_MUTED"
 
   if [ "$RUNNING" = "false" ]; then
     set_blink_color "$STATE_NOT_RUNNING"
