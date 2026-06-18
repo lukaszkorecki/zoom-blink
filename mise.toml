@@ -19,50 +19,24 @@ dir = "{{config_root}}"
 depends = ["build"]
 run = "./.build/release/zoom-blink"
 
-# --- Deploy (writes the binary + launchd plist) ----------------------------
+# --- Deploy (multi-step bodies live in ./scripts) --------------------------
 
 [tasks.install]
 description = "Deploy the binary + launchd plist and load the service"
 dir = "{{config_root}}"
 depends = ["build"]
-run = '''
-set -eu
-label=com.user.zoomblink
-bin_dir="$HOME/.local/bin"
-plist="$HOME/Library/LaunchAgents/$label.plist"
-mkdir -p "$bin_dir" "$(dirname "$plist")"
-cp .build/release/zoom-blink "$bin_dir/zoom-blink"
-sed -e "s|##INSTALL_PATH##|$bin_dir|g" -e "s|##HOME##|$HOME|g" \
-  com.user.zoomblink.plist.template > "$plist"
-launchctl bootstrap "gui/$(id -u)" "$plist" 2>/dev/null \
-  || launchctl kickstart -k "gui/$(id -u)/$label"
-echo "Installed $bin_dir/zoom-blink and loaded the service."
-echo "Grant Accessibility to $bin_dir/zoom-blink in"
-echo "System Settings > Privacy & Security > Accessibility, then: mise run restart"
-'''
+run = "scripts/install.sh"
 
 [tasks.uninstall]
 description = "Unload the service and remove the deployed files"
-run = '''
-set -u
-label=com.user.zoomblink
-plist="$HOME/Library/LaunchAgents/$label.plist"
-launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
-rm -f "$HOME/.local/bin/zoom-blink" "$plist"
-echo "Uninstalled."
-'''
+dir = "{{config_root}}"
+run = "scripts/uninstall.sh"
 
 [tasks.update]
 description = "Rebuild and push the new binary to the running service"
 dir = "{{config_root}}"
 depends = ["build"]
-run = '''
-set -eu
-label=com.user.zoomblink
-cp .build/release/zoom-blink "$HOME/.local/bin/zoom-blink"
-launchctl kickstart -k "gui/$(id -u)/$label"
-echo "Updated the running service to the new build."
-'''
+run = "scripts/update.sh"
 
 # --- Service control (launchctl only — never builds or copies) -------------
 
@@ -80,11 +54,7 @@ run = 'launchctl kickstart -k "gui/$(id -u)/com.user.zoomblink"'
 
 [tasks.status]
 description = "Show whether the service is loaded and running"
-run = '''
-launchctl print "gui/$(id -u)/com.user.zoomblink" 2>/dev/null \
-  | grep -E 'state =|pid =|program =|path =' \
-  || echo "Service not loaded."
-'''
+run = '''launchctl print "gui/$(id -u)/com.user.zoomblink" 2>/dev/null | grep -E 'state =|pid =|program =|path =' || echo "Service not loaded."'''
 
 [tasks.logs]
 description = "Stream the service logs"

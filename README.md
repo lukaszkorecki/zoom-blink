@@ -30,9 +30,12 @@ mise run restart
 
 ## Tasks
 
-Everything is driven by `mise run <task>`. The tasks are split into three
-concerns — building, deploying, and controlling the service — so that, for
-example, restarting the service never triggers a rebuild.
+Everything is driven by `mise run <task>`. Tasks are defined in
+[`mise.toml`](./mise.toml); the few with multi-step bodies (`install`,
+`uninstall`, `update`) delegate to scripts in [`scripts/`](./scripts). The tasks
+are split into three concerns — building, deploying, and controlling the
+service — so that, for example, restarting the service never triggers a
+rebuild.
 
 ### Build / dev
 
