@@ -1,2 +1,91 @@
 [tools]
-shfmt = "latest"
+swift = "6.3.2"
+
+# --- Build / dev -----------------------------------------------------------
+
+[tasks.build]
+description = "Compile the release binary"
+dir = "{{config_root}}"
+run = "swift build -c release"
+
+[tasks.clean]
+description = "Remove build artifacts"
+dir = "{{config_root}}"
+run = "swift package clean"
+
+[tasks.run]
+description = "Build and run in the foreground (Ctrl-C to stop)"
+dir = "{{config_root}}"
+depends = ["build"]
+run = "./.build/release/zoom-blink"
+
+# --- Deploy (writes the binary + launchd plist) ----------------------------
+
+[tasks.install]
+description = "Deploy the binary + launchd plist and load the service"
+dir = "{{config_root}}"
+depends = ["build"]
+run = '''
+set -eu
+label=com.user.zoomblink
+bin_dir="$HOME/.local/bin"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+mkdir -p "$bin_dir" "$(dirname "$plist")"
+cp .build/release/zoom-blink "$bin_dir/zoom-blink"
+sed -e "s|##INSTALL_PATH##|$bin_dir|g" -e "s|##HOME##|$HOME|g" \
+  com.user.zoomblink.plist.template > "$plist"
+launchctl bootstrap "gui/$(id -u)" "$plist" 2>/dev/null \
+  || launchctl kickstart -k "gui/$(id -u)/$label"
+echo "Installed $bin_dir/zoom-blink and loaded the service."
+echo "Grant Accessibility to $bin_dir/zoom-blink in"
+echo "System Settings > Privacy & Security > Accessibility, then: mise run restart"
+'''
+
+[tasks.uninstall]
+description = "Unload the service and remove the deployed files"
+run = '''
+set -u
+label=com.user.zoomblink
+plist="$HOME/Library/LaunchAgents/$label.plist"
+launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+rm -f "$HOME/.local/bin/zoom-blink" "$plist"
+echo "Uninstalled."
+'''
+
+[tasks.update]
+description = "Rebuild and push the new binary to the running service"
+dir = "{{config_root}}"
+depends = ["build"]
+run = '''
+set -eu
+label=com.user.zoomblink
+cp .build/release/zoom-blink "$HOME/.local/bin/zoom-blink"
+launchctl kickstart -k "gui/$(id -u)/$label"
+echo "Updated the running service to the new build."
+'''
+
+# --- Service control (launchctl only — never builds or copies) -------------
+
+[tasks.start]
+description = "Load the service"
+run = 'launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.user.zoomblink.plist"'
+
+[tasks.stop]
+description = "Unload the service"
+run = 'launchctl bootout "gui/$(id -u)/com.user.zoomblink"'
+
+[tasks.restart]
+description = "Restart the running service (re-reads Accessibility permission)"
+run = 'launchctl kickstart -k "gui/$(id -u)/com.user.zoomblink"'
+
+[tasks.status]
+description = "Show whether the service is loaded and running"
+run = '''
+launchctl print "gui/$(id -u)/com.user.zoomblink" 2>/dev/null \
+  | grep -E 'state =|pid =|program =|path =' \
+  || echo "Service not loaded."
+'''
+
+[tasks.logs]
+description = "Stream the service logs"
+run = "log stream --predicate 'subsystem == \"com.user.zoomblink\"' --info"
