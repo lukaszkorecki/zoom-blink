@@ -4,20 +4,31 @@ Controls a [blink(1)](https://blink1.thingm.com/) light based on your Zoom meeti
 
 This is a self-contained Swift binary: it interrogates the Zoom app natively
 via the macOS Accessibility API (no AppleScript, no `jq`) and drives the light
-through `blink1-tool`.
+by compiling the blink1 C library directly into the binary — no shelling out to
+`blink1-tool` and no Homebrew runtime dependency.
+
+The blink1 C library (and its HIDAPI dependency) is vendored via the
+[`third_party/blink1-tool`](https://github.com/todbot/blink1-tool) git submodule
+and built from source, so the resulting binary links only against macOS system
+frameworks (IOKit, CoreFoundation).
 
 ## Requirements
 
-- [mise](https://mise.jdx.dev/) — provides the Swift toolchain and the task runner
-- `blink1-tool` — `brew install blink1`
+- [Homebrew](https://brew.sh/) — bootstraps [mise](https://mise.jdx.dev/) (see
+  the [`Brewfile`](./Brewfile)); everything else is driven by mise
 - A blink(1) USB light
 
 ## Setup
 
 ```sh
-mise install            # installs the pinned Swift toolchain
+brew bundle             # installs mise (see Brewfile)
+mise run setup          # fetches submodules + installs the pinned Swift toolchain
 mise run install        # builds the binary and loads the launchd service
 ```
+
+`mise run setup` initialises the git submodules (the vendored C sources). Every
+build depends on the `submodules` task, so a fresh checkout builds without any
+manual `git submodule` step.
 
 The first time the binary runs it needs **Accessibility** permission to read
 Zoom's menu bar. Grant it to `~/.local/bin/zoom-blink` in
@@ -101,7 +112,7 @@ It then sets the blink(1) colour accordingly:
 | In meeting, video off              | bright yellow |
 | Error (e.g. no Accessibility perm) | red           |
 
-## Roadmap
-
-- Talk to the blink(1) C library directly instead of shelling out to
-  `blink1-tool`.
+Colours are written with `blink1_fadeToRGB` (300 ms fade, matching
+`blink1-tool`'s default). The device handle is opened once and reused across
+polls; if a write fails (e.g. the light is unplugged) the handle is dropped and
+the next poll re-opens it.

@@ -1,3 +1,4 @@
+import CBlink1
 import Foundation
 
 /// A colour we can ask the blink(1) to display.
@@ -6,33 +7,61 @@ enum BlinkColor: Equatable {
     case rgb(Int, Int, Int)
 }
 
-/// Drives a blink(1) device by shelling out to `blink1-tool`.
+/// Drives a blink(1) device through the blink1 C library (libBlink1), linked
+/// from Homebrew's `blink1` formula.
 ///
-/// This mirrors what the original Bash script did. A future iteration can talk
-/// to the blink(1) C library directly instead of spawning a process.
+/// The device handle is opened lazily and kept open across polls; if a write
+/// fails (e.g. the light was unplugged) the handle is dropped so the next call
+/// re-enumerates and reopens. Calls are serialised with a lock because polling
+/// and the termination handler run on different queues.
 enum Blink {
-    static let toolPath = "/opt/homebrew/bin/blink1-tool"
+    /// Matches `blink1-tool`'s default fade time so transitions look the same.
+    private static let fadeMillis: UInt16 = 300
+
+    private static let lock = NSLock()
+    private static var device: OpaquePointer?
 
     static func set(_ color: BlinkColor) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        guard let dev = openedDevice() else {
+            Log.error("No blink(1) device found.")
+            return
+        }
+
+        let rc: Int32
         switch color {
         case .off:
-            run(["--off"])
+            rc = blink1_fadeToRGB(dev, fadeMillis, 0, 0, 0)
         case let .rgb(r, g, b):
-            run(["--rgb", "\(r),\(g),\(b)"])
+            rc = blink1_fadeToRGB(dev, fadeMillis, clamp(r), clamp(g), clamp(b))
+        }
+
+        if rc < 0 {
+            Log.error("blink(1) write failed (rc=\(rc)); closing device.")
+            close()
         }
     }
 
-    private static func run(_ arguments: [String]) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: toolPath)
-        process.arguments = arguments
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            process.waitUntilExit()
-        } catch {
-            Log.error("Failed to run \(toolPath): \(error.localizedDescription)")
+    // MARK: - Device lifecycle
+
+    private static func openedDevice() -> OpaquePointer? {
+        if let dev = device { return dev }
+        guard blink1_enumerate() > 0, let dev = blink1_open() else { return nil }
+        device = dev
+        Log.info("Opened blink(1) device.")
+        return dev
+    }
+
+    private static func close() {
+        if let dev = device {
+            blink1_close_internal(dev)
         }
+        device = nil
+    }
+
+    private static func clamp(_ value: Int) -> UInt8 {
+        UInt8(min(255, max(0, value)))
     }
 }

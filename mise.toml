@@ -1,11 +1,25 @@
 [tools]
 swift = "6.3.2"
 
+# --- Setup -----------------------------------------------------------------
+
+[tasks.submodules]
+description = "Fetch the vendored C sources (blink1-tool + nested hidapi)"
+dir = "{{config_root}}"
+run = "git submodule update --init --recursive"
+
+[tasks.setup]
+description = "Install the toolchain and fetch vendored sources"
+dir = "{{config_root}}"
+depends = ["submodules"]
+run = "mise install"
+
 # --- Build / dev -----------------------------------------------------------
 
 [tasks.build]
 description = "Compile the release binary"
 dir = "{{config_root}}"
+depends = ["submodules"]
 run = "swift build -c release"
 
 [tasks.clean]

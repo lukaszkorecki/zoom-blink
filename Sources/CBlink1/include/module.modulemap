@@ -1,0 +1,7 @@
+// Public interface for the vendored blink1 C library. CBlink1.h pulls in
+// blink1-lib.h from the third_party/blink1-tool submodule (resolved via the
+// header search path set on the CBlink1 target in Package.swift).
+module CBlink1 {
+    umbrella header "CBlink1.h"
+    export *
+}
