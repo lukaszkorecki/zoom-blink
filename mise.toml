@@ -1,2 +1,61 @@
 [tools]
-shfmt = "latest"
+swift = "6.3.2"
+
+# --- Build / dev -----------------------------------------------------------
+
+[tasks.build]
+description = "Compile the release binary"
+dir = "{{config_root}}"
+run = "swift build -c release"
+
+[tasks.clean]
+description = "Remove build artifacts"
+dir = "{{config_root}}"
+run = "swift package clean"
+
+[tasks.run]
+description = "Build and run in the foreground (Ctrl-C to stop)"
+dir = "{{config_root}}"
+depends = ["build"]
+run = "./.build/release/zoom-blink"
+
+# --- Deploy (multi-step bodies live in ./scripts) --------------------------
+
+[tasks.install]
+description = "Deploy the binary + launchd plist and load the service"
+dir = "{{config_root}}"
+depends = ["build"]
+run = "scripts/install.sh"
+
+[tasks.uninstall]
+description = "Unload the service and remove the deployed files"
+dir = "{{config_root}}"
+run = "scripts/uninstall.sh"
+
+[tasks.update]
+description = "Rebuild and push the new binary to the running service"
+dir = "{{config_root}}"
+depends = ["build"]
+run = "scripts/update.sh"
+
+# --- Service control (launchctl only — never builds or copies) -------------
+
+[tasks.start]
+description = "Load the service"
+run = 'launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.user.zoomblink.plist"'
+
+[tasks.stop]
+description = "Unload the service"
+run = 'launchctl bootout "gui/$(id -u)/com.user.zoomblink"'
+
+[tasks.restart]
+description = "Restart the running service (re-reads Accessibility permission)"
+run = 'launchctl kickstart -k "gui/$(id -u)/com.user.zoomblink"'
+
+[tasks.status]
+description = "Show whether the service is loaded and running"
+run = '''launchctl print "gui/$(id -u)/com.user.zoomblink" 2>/dev/null | grep -E 'state =|pid =|program =|path =' || echo "Service not loaded."'''
+
+[tasks.logs]
+description = "Stream the service logs"
+run = "log stream --predicate 'subsystem == \"com.user.zoomblink\"' --info"
