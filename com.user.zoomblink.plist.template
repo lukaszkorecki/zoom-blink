@@ -10,11 +10,12 @@
     </array>
     <key>RunAtLoad</key>
     <true/>
+    <!-- Unconditional: the SIGTERM handler exits 0 after turning the light off,
+         so a KeepAlive keyed on SuccessfulExit would treat any stray kill as a
+         clean shutdown and never restart. `launchctl bootout` (mise run stop /
+         uninstall) removes the service outright, so it still stops on demand. -->
     <key>KeepAlive</key>
-    <dict>
-        <key>SuccessfulExit</key>
-        <false/>
-    </dict>
+    <true/>
     <key>StandardOutPath</key>
     <string>##HOME##/Library/Logs/zoom-blink.log</string>
     <key>StandardErrorPath</key>
