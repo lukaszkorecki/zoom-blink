@@ -6,7 +6,9 @@ swift = "6.3.2"
 [tasks.submodules]
 description = "Fetch the vendored C sources (blink1-tool + nested hidapi)"
 dir = "{{config_root}}"
-run = "git submodule update --init --recursive"
+# Guarded rather than declared via sources/outputs: the checkout marker is a
+# tracked file whose mtime ties with .gitmodules', which mise reads as stale.
+run = "test -f third_party/blink1-tool/blink1-lib.h || git submodule update --init --recursive"
 
 [tasks.setup]
 description = "Install the toolchain and fetch vendored sources"
@@ -20,12 +22,31 @@ run = "mise install"
 description = "Compile the release binary"
 dir = "{{config_root}}"
 depends = ["submodules"]
+# Skip the build outright when no source changed. `swift build` is incremental
+# on its own, but skipping saves the round trip and — more usefully — makes it
+# obvious that `install`/`update` are about to redeploy a byte-identical binary.
+#
+# `outputs` is the auto stamp rather than ".build/release/zoom-blink" because
+# mise resolves output globs through .gitignore, and .build/ is ignored, so the
+# explicit path matches nothing and the task never skips.
+sources = [
+  "Package.swift",
+  "Sources/**/*.swift",
+  "Sources/**/*.c",
+  "Sources/**/*.h",
+  "Sources/**/*.modulemap",
+  "third_party/blink1-tool/**/*.c",
+  "third_party/blink1-tool/**/*.h",
+]
+outputs = { auto = true }
 run = "swift build -c release"
 
 [tasks.clean]
 description = "Remove build artifacts"
 dir = "{{config_root}}"
-run = "swift package clean"
+# Touching Package.swift invalidates the build task's auto stamp; without it
+# mise would skip the next build and leave you with no binary at all.
+run = "swift package clean && rm -rf .build && touch Package.swift"
 
 [tasks.run]
 description = "Build and run in the foreground (Ctrl-C to stop)"
@@ -34,6 +55,11 @@ depends = ["build"]
 run = "./.build/release/zoom-blink"
 
 # --- Deploy (multi-step bodies live in ./scripts) --------------------------
+
+[tasks.signing-setup]
+description = "One-time: create the signing identity that preserves Accessibility"
+dir = "{{config_root}}"
+run = "scripts/signing-setup.sh"
 
 [tasks.install]
 description = "Deploy the binary + launchd plist and load the service"

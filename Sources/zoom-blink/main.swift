@@ -24,11 +24,12 @@ private func poll() {
     let nextInterval: TimeInterval
     switch getZoomStatus() {
     case let .error(message):
-        Log.error(message)
+        Log.deduped("zoom", .error, message)
         Blink.set(.rgb(255, 0, 0))
         nextInterval = errorPollInterval
     case let .status(status):
-        Log.info(
+        Log.deduped(
+            "zoom", .info,
             "running=\(status.running) in_meeting=\(status.inMeeting) "
                 + "video=\(status.videoOn) mic_muted=\(status.micMuted)")
         Blink.set(color(for: status))

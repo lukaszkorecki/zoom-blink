@@ -7,8 +7,8 @@ enum BlinkColor: Equatable {
     case rgb(Int, Int, Int)
 }
 
-/// Drives a blink(1) device through the blink1 C library (libBlink1), linked
-/// from Homebrew's `blink1` formula.
+/// Drives a blink(1) device through the blink1 C library, compiled into the
+/// binary from the vendored `third_party/blink1-tool` sources.
 ///
 /// The device handle is opened lazily and kept open across polls; if a write
 /// fails (e.g. the light was unplugged) the handle is dropped so the next call
@@ -21,12 +21,17 @@ enum Blink {
     private static let lock = NSLock()
     private static var device: OpaquePointer?
 
+    /// All device-state messages share a dedupe key, so losing and regaining
+    /// the light always logs (each message differs from the previous one) while
+    /// an unplugged light doesn't repeat on every poll.
+    private static let deviceLogKey = "device"
+
     static func set(_ color: BlinkColor) {
         lock.lock()
         defer { lock.unlock() }
 
         guard let dev = openedDevice() else {
-            Log.error("No blink(1) device found.")
+            Log.deduped(deviceLogKey, .error, "No blink(1) device found.")
             return
         }
 
@@ -39,7 +44,7 @@ enum Blink {
         }
 
         if rc < 0 {
-            Log.error("blink(1) write failed (rc=\(rc)); closing device.")
+            Log.deduped(deviceLogKey, .error, "blink(1) write failed (rc=\(rc)); closing device.")
             close()
         }
     }
@@ -50,7 +55,7 @@ enum Blink {
         if let dev = device { return dev }
         guard blink1_enumerate() > 0, let dev = blink1_open() else { return nil }
         device = dev
-        Log.info("Opened blink(1) device.")
+        Log.deduped(deviceLogKey, .info, "Opened blink(1) device.")
         return dev
     }
 
