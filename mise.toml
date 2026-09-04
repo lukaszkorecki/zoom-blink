@@ -1,5 +1,7 @@
 [tools]
 swift = "6.3.2"
+# 1.13.220 is the first release with babashka.ffi (used by bb/zoom-blink.clj).
+babashka = "1.13.220"
 
 # --- Setup -----------------------------------------------------------------
 
